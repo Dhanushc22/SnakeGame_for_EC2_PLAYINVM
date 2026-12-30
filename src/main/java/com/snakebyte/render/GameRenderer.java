@@ -53,11 +53,11 @@ public final class GameRenderer {
         }
 
         int boardInnerCols = snap.width() * 2;
-        int boxWidth = boardInnerCols + 2;
+        int boxWidth = boardInnerCols;
         int leftPad = Math.max(0, (termCols - boxWidth) / 2);
 
         // Estimate total rendered lines for vertical centering
-        int totalLines = snap.height() + 6;
+        int totalLines = snap.height() + 4;
         int topPad = Math.max(0, (termRows - totalLines) / 2);
 
         for (int i = 0; i < topPad; i++) {
@@ -273,12 +273,7 @@ public final class GameRenderer {
         }
         clearLine();
 
-        // Top border
-        appendPad(leftPad);
-        sb.append(fg(theme.border, cs)).append(tl).append(h.repeat(boardInnerCols)).append(tr).append(reset(cs));
-        clearLine();
-
-        // Lookup map for snake segment index (0 = head)
+        // Borderless playfield (full-screen edge-to-edge)
         List<Point> snake = snap.snake();
         Map<Point, Integer> snakeIndex = new HashMap<>(snake.size() * 2);
         for (int i = 0; i < snake.size(); i++) {
@@ -293,7 +288,6 @@ public final class GameRenderer {
 
         for (int y = 0; y < snap.height(); y++) {
             appendPad(leftPad);
-            sb.append(fg(theme.border, cs)).append(v).append(reset(cs));
 
             // Render overlay card centered over the board for PAUSED / GAME_OVER
             if (overlayLines != null && y >= overlayCenterY - (overlayLines.length / 2)
@@ -310,13 +304,26 @@ public final class GameRenderer {
                     sb.append(theme.boardA.bg(cs));
                 }
                 sb.append(" ".repeat(padBox));
-                sb.append(fg(lineColor, cs));
-                if (idx == 1) {
-                    sb.append(bold(cs));
+                if (idx == 0 || idx == overlayLines.length - 1) {
+                    sb.append(fg(theme.border, cs)).append(line);
+                } else {
+                    String leftWall = line.substring(0, 1);
+                    String mid = line.substring(1, line.length() - 1);
+                    String rightWall = line.substring(line.length() - 1);
+                    sb.append(fg(theme.border, cs)).append(leftWall);
+                    sb.append(fg(lineColor, cs));
+                    if (idx == 1) {
+                        sb.append(bold(cs));
+                    }
+                    sb.append(mid).append(reset(cs));
+                    if (useBg) {
+                        sb.append(theme.boardA.bg(cs));
+                    }
+                    sb.append(fg(theme.border, cs)).append(rightWall);
                 }
-                sb.append(line);
+                sb.append(reset(cs));
                 if (useBg) {
-                    sb.append(reset(cs)).append(theme.boardA.bg(cs));
+                    sb.append(theme.boardA.bg(cs));
                 }
                 sb.append(" ".repeat(rightBox));
                 sb.append(reset(cs));
@@ -359,14 +366,8 @@ public final class GameRenderer {
                 }
             }
 
-            sb.append(fg(theme.border, cs)).append(v).append(reset(cs));
             clearLine();
         }
-
-        // Bottom border
-        appendPad(leftPad);
-        sb.append(fg(theme.border, cs)).append(bl).append(h.repeat(boardInnerCols)).append(br).append(reset(cs));
-        clearLine();
 
         // Status / Bonus countdown bar
         appendPad(leftPad);

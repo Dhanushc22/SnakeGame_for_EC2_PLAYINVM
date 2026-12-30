@@ -31,13 +31,13 @@ public enum GameMode {
 
     public static GameMode fromName(String name) {
         if (name == null) {
-            return CLASSIC;
+            return WRAP;
         }
         for (GameMode m : values()) {
             if (m.name().equalsIgnoreCase(name.trim())) {
                 return m;
             }
         }
-        return CLASSIC;
+        return WRAP;
     }
 }

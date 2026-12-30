@@ -193,12 +193,13 @@ public final class SnakeEngineTest {
         GameRenderer renderer = new GameRenderer();
 
         TerminalProfile uni = new TerminalProfile(OsType.MAC, ColorSupport.TRUE_COLOR, true, true, "xterm-256color");
-        String uniFrame = renderer.render(e.snapshot(), uni, Theme.EMERALD, 80, 26, 0);
-        assertTrue(uniFrame.contains("╭") && uniFrame.contains("SCORE"), "unicode frame");
+        String uniFrame = renderer.render(e.snapshot(), uni, Theme.BLACK, 80, 26, 0);
+        assertTrue(uniFrame.contains("██") && uniFrame.contains("SCORE"), "unicode borderless frame");
+        assertTrue(!uniFrame.contains("╭"), "playfield should have no outline");
 
         TerminalProfile ascii = new TerminalProfile(OsType.LINUX, ColorSupport.NONE, false, false, "dumb");
-        String asciiFrame = renderer.render(e.snapshot(), ascii, Theme.MONO, 80, 26, 0);
-        assertTrue(asciiFrame.contains("+---") && asciiFrame.contains("SCORE"), "ascii frame");
+        String asciiFrame = renderer.render(e.snapshot(), ascii, Theme.BLACK, 80, 26, 0);
+        assertTrue(asciiFrame.contains("OO") && asciiFrame.contains("SCORE"), "ascii borderless frame");
         assertTrue(!asciiFrame.contains("\033["), "no ANSI escapes in dumb/no-color mode");
     }
 

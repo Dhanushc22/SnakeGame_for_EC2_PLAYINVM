@@ -27,9 +27,9 @@ public final class SnakeEngine {
     public static final int DEFAULT_WIDTH = 28;
     public static final int DEFAULT_HEIGHT = 18;
     public static final int MIN_WIDTH = 16;
-    public static final int MIN_HEIGHT = 12;
-    public static final int MAX_WIDTH = 44;
-    public static final int MAX_HEIGHT = 26;
+    public static final int MIN_HEIGHT = 10;
+    public static final int MAX_WIDTH = 200;
+    public static final int MAX_HEIGHT = 120;
 
     private static final int MAX_QUEUED_DIRS = 3;
     private static final int COMBO_WINDOW_TICKS = 26;
@@ -41,7 +41,7 @@ public final class SnakeEngine {
     private int width;
     private int height;
     private GameState state = GameState.MENU;
-    private GameMode mode = GameMode.CLASSIC;
+    private GameMode mode = GameMode.WRAP;
     private Difficulty difficulty = Difficulty.NORMAL;
 
     private final Deque<Point> snake = new ArrayDeque<>();

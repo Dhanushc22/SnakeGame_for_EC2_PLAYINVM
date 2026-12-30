@@ -169,14 +169,14 @@ public final class Main {
     }
 
     private static int computeBoardWidth(int termCols) {
-        int usableCols = Math.max(32, termCols - 6);
-        int cells = usableCols / 2;
-        return Math.max(SnakeEngine.MIN_WIDTH, Math.min(34, cells));
+        // Full terminal width with no border outline
+        return Math.max(SnakeEngine.MIN_WIDTH, Math.min(SnakeEngine.MAX_WIDTH, termCols / 2));
     }
 
     private static int computeBoardHeight(int termRows) {
-        int usableRows = Math.max(12, termRows - 8);
-        return Math.max(SnakeEngine.MIN_HEIGHT, Math.min(22, usableRows));
+        // Reserve 2 HUD rows + 1 status row + 1 controls row (no border rows)
+        int usableRows = Math.max(SnakeEngine.MIN_HEIGHT, termRows - 4);
+        return Math.max(SnakeEngine.MIN_HEIGHT, Math.min(SnakeEngine.MAX_HEIGHT, usableRows));
     }
 
     private static Config parseArgs(String[] args) {
@@ -225,7 +225,7 @@ public final class Main {
                   java -jar snakebyte.jar [options]
 
                 Options:
-                  --mode <classic|wrap|obstacles>       Starting game mode (default: classic)
+                  --mode <classic|wrap|obstacles>       Starting game mode (default: wrap)
                   --difficulty <easy|normal|hard|insane> Starting difficulty (default: normal)
                   --theme <black|emerald|cyberpunk|amber|mono> Color theme (default: black)
                   --size <WxH>                          Fixed board size, e.g. 28x18
@@ -253,7 +253,7 @@ public final class Main {
         boolean forceNoColor;
         boolean checkOnly;
         Theme theme = Theme.BLACK;
-        GameMode mode = GameMode.CLASSIC;
+        GameMode mode = GameMode.WRAP;
         Difficulty difficulty = Difficulty.NORMAL;
         int customWidth = -1;
         int customHeight = -1;
