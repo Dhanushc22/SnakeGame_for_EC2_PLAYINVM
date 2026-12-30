@@ -42,7 +42,8 @@ public final class GameRenderer {
         this.screenBg = (cs != ColorSupport.NONE) ? theme.boardA.bg(cs) : "";
 
         if (profile.ansiCursorSupported()) {
-            sb.append("\033[H").append(screenBg);
+            // Begin synchronized frame update (eliminates tearing/vibration in modern terminals)
+            sb.append("\033[?2026h\033[H").append(screenBg);
         } else {
             sb.append("\n\n");
         }
@@ -69,12 +70,13 @@ public final class GameRenderer {
             case PLAYING, PAUSED, GAME_OVER -> renderPlayfield(snap, profile, theme, leftPad, boxWidth, frameCount);
         }
 
-        // Clear any leftover lines below our frame using the theme background
+        // Clear any leftover lines below our frame using the theme background, then end synchronized update
         if (profile.ansiCursorSupported()) {
             sb.append(screenBg).append("\033[J");
             if (cs != ColorSupport.NONE) {
                 sb.append(Theme.RESET);
             }
+            sb.append("\033[?2026l");
         }
         return sb.toString();
     }

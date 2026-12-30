@@ -19,8 +19,8 @@ import java.util.List;
  * Parses CLI flags, sets up cross-terminal I/O, and runs the fixed-timestep game loop.
  */
 public final class Main {
-    private static final long INPUT_POLL_SLEEP_MS = 16L; // ~60 Hz responsiveness
-    private static final long RESIZE_CHECK_INTERVAL_MS = 450L;
+    private static final long INPUT_POLL_SLEEP_MS = 16L; // ~60 Hz input responsiveness
+    private static final long RESIZE_CHECK_INTERVAL_MS = 1500L;
 
     public static void main(String[] args) {
         Config config = parseArgs(args);
@@ -57,6 +57,8 @@ public final class Main {
         long lastResizeCheck = System.currentTimeMillis();
         long lastTickTime = System.currentTimeMillis();
         long frameCount = 0;
+        boolean dirty = true;
+        String lastFrame = "";
 
         try (TerminalController terminal = new TerminalController(profile)) {
             terminal.enter();
@@ -65,8 +67,9 @@ public final class Main {
             while (running) {
                 long now = System.currentTimeMillis();
 
-                // Periodically detect terminal resize
-                if (now - lastResizeCheck >= RESIZE_CHECK_INTERVAL_MS) {
+                // Check terminal resize only when not spamming frames (avoid subprocess jitter during play)
+                if (now - lastResizeCheck >= RESIZE_CHECK_INTERVAL_MS
+                        && engine.state() != GameState.PLAYING) {
                     lastResizeCheck = now;
                     int[] sz = profile.querySize();
                     if (sz[0] != termCols || sz[1] != termRows) {
@@ -76,12 +79,14 @@ public final class Main {
                             engine.resizeBoard(computeBoardWidth(termCols), computeBoardHeight(termRows));
                         }
                         terminal.clearScreen();
+                        dirty = true;
                     }
                 }
 
                 // Process keyboard input
                 List<InputEvent> events = terminal.pollInput();
                 for (InputEvent ev : events) {
+                    dirty = true;
                     switch (ev) {
                         case UP -> engine.queueDirection(Direction.UP);
                         case DOWN -> engine.queueDirection(Direction.DOWN);
@@ -151,12 +156,22 @@ public final class Main {
                     if (now - lastTickTime >= tickMs) {
                         engine.tick();
                         lastTickTime = now;
+                        dirty = true;
                     }
+                } else if (engine.state() == GameState.MENU && (frameCount % 6 == 0)) {
+                    dirty = true;
                 }
 
-                // Render frame
-                String frame = renderer.render(engine.snapshot(), profile, theme, termCols, termRows, frameCount++);
-                terminal.renderFrame(frame);
+                // Render only when content actually changed (eliminates flicker/vibration)
+                if (dirty) {
+                    String frame = renderer.render(engine.snapshot(), profile, theme, termCols, termRows, frameCount);
+                    if (!frame.equals(lastFrame)) {
+                        terminal.renderFrame(frame);
+                        lastFrame = frame;
+                    }
+                    dirty = false;
+                }
+                frameCount++;
 
                 try {
                     Thread.sleep(INPUT_POLL_SLEEP_MS);
@@ -169,14 +184,15 @@ public final class Main {
     }
 
     private static int computeBoardWidth(int termCols) {
-        // Full terminal width with no border outline
-        return Math.max(SnakeEngine.MIN_WIDTH, Math.min(SnakeEngine.MAX_WIDTH, termCols / 2));
+        // Compact comfortable frame size, never sprawling across huge terminals
+        int fit = Math.max(SnakeEngine.MIN_WIDTH, (termCols - 6) / 2);
+        return Math.min(28, fit);
     }
 
     private static int computeBoardHeight(int termRows) {
-        // Reserve 2 HUD rows + 1 status row + 1 controls row (no border rows)
-        int usableRows = Math.max(SnakeEngine.MIN_HEIGHT, termRows - 4);
-        return Math.max(SnakeEngine.MIN_HEIGHT, Math.min(SnakeEngine.MAX_HEIGHT, usableRows));
+        // Compact comfortable height
+        int fit = Math.max(SnakeEngine.MIN_HEIGHT, termRows - 8);
+        return Math.min(16, fit);
     }
 
     private static Config parseArgs(String[] args) {
